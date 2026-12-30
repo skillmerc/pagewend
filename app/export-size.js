@@ -2,15 +2,14 @@ import { allowed } from "./gate.js";
 import APP from "./config.js";
 
 export const FORMATS = Object.freeze([
-  { id: "folder", feature: "folder" }, // Free: not in gate.js PRO_FEATURES
-  { id: "single-file", feature: "single-file" }, // Pro
-  { id: "wordpress", feature: "wordpress" }, // Pro
+  { id: "folder", feature: "folder" },
+  { id: "single-file", feature: "single-file" },
+  { id: "wordpress", feature: "wordpress" },
 ]);
 export function shownFormats(app = APP) { return FORMATS.filter((f) => f.id !== "wordpress" || app.wordpressExport === true).map((f) => f.id); }
-export function proBodyKey(app = APP) { return app.wordpressExport === true ? "export.proBody" : "export.proBodyNoWp"; }
-export const EMAIL_LIMIT = 25 * 1024 * 1024; // most email refuses an attachment over 25 MB (spec section 6: warn above 25 MB)
-export const HEAVY_PAGE = 1024 * 1024; // a page picture over 1 MB loads slowly on a phone connection
-const VIEWER_BYTES = 40 * 1024; // viewer.js, viewer.css and index.html around the book (about 30 KB today)
+export const EMAIL_LIMIT = 25 * 1024 * 1024;
+export const HEAVY_PAGE = 1024 * 1024;
+const VIEWER_BYTES = 40 * 1024;
 
 export function exportPlan(format, pro) {
   const f = FORMATS.find((x) => x.id === format);
@@ -23,9 +22,9 @@ const textBytes = (p) => String(p.text || "").length + JSON.stringify(p.links ||
 
 export function estimateSizes(pages) {
   const img = pages.reduce((n, p) => n + pageBytes(p), 0), json = pages.reduce((n, p) => n + textBytes(p), 0);
-  const folder = img + 2 * json + VIEWER_BYTES + pages.length * 120 + 600; // book.json and the copy inside index.html, ZIP headers
-  const single = Math.ceil(img / 3) * 4 + pages.length * 90 + json + VIEWER_BYTES; // pages as base64 text inside the file
-  const wordpress = folder + 9 * 1024; // the folder plus the plugin file, readme.txt and the index.php guards
+  const folder = img + 2 * json + VIEWER_BYTES + pages.length * 120 + 600;
+  const single = Math.ceil(img / 3) * 4 + pages.length * 90 + json + VIEWER_BYTES;
+  const wordpress = folder + 9 * 1024;
   return { folder, "single-file": single, wordpress };
 }
 

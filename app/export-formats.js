@@ -1,4 +1,4 @@
-import { bookJson } from "./book.js";
+import { bookJson, pictureKind } from "./book.js";
 import { viewerJs, PAGE_CSS, slugName, folderFiles, bodyStyle } from "./book-files.js";
 import { exportPlan } from "./export-size.js";
 import { crc32 } from "./zip.js";
@@ -7,7 +7,7 @@ export class NeedPro extends Error { constructor(format) { super(`${format} need
 const must = (format, pro) => { if (!exportPlan(format, pro).ok) throw new NeedPro(format); };
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const SLICE = 3 * 64 * 1024; // bytes of page per chunk: a multiple of 3, so the base64 pieces join without padding
+const SLICE = 3 * 64 * 1024;
 
 function base64(bytes) {
   if (typeof bytes.toBase64 === "function") return bytes.toBase64();
@@ -24,7 +24,7 @@ async function bytesOf(p) {
 
 function lookInline(look, pics = {}) {
   if (!look) return undefined;
-  const uri = (b) => b ? `data:image/webp;base64,${base64(b instanceof Uint8Array ? b : new Uint8Array(b))}` : "";
+  const uri = (b) => b ? `data:image/${pictureKind(b)};base64,${base64(b instanceof Uint8Array ? b : new Uint8Array(b))}` : "";
   return { ...look, logo: look.logo && pics.logo ? uri(pics.logo) : "", backgroundImage: look.backgroundImage && pics.background ? uri(pics.background) : "" };
 }
 
@@ -34,7 +34,7 @@ const SINGLE_SRC = `  var pwUrls = [];
     var el = document.getElementById("pw-p-" + (i + 1)), text = el ? el.textContent.replace(/\\s+/g, "") : "", bytes;
     if (typeof Uint8Array.fromBase64 === "function") bytes = Uint8Array.fromBase64(text);
     else { var bin = atob(text); bytes = new Uint8Array(bin.length); for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k); }
-    pwUrls[i] = URL.createObjectURL(new Blob([bytes], { type: "image/webp" }));
+    pwUrls[i] = URL.createObjectURL(new Blob([bytes], { type: "image/" + (bytes[0] === 255 ? "jpeg" : bytes[0] === 137 ? "png" : "webp") }));
     if (el) el.remove();
     return pwUrls[i];
   };

@@ -19,5 +19,4 @@
 .rd-key output { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--sk-line); border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; overflow-wrap: anywhere; user-select: all; }
 .rd-done .sk-hint[data-error] { color: var(--sk-danger); }
 
-/* Task 3127: an error scrolled into view keeps a little room below it (run 48551732916: the line sat on the bottom edge at 320). */
 #redeem-msg { scroll-margin: 24px 0; }

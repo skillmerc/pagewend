@@ -1,5 +1,5 @@
 export const REDEEM_API = "https://api.skillmerc.com/api/redeem";
-export const TIMEOUT_MS = 80000; // longer than the service's worst case (five Freemius calls of up to 15 s each), so the page never leaves for the checkout while a key may still be made; most answers take 2 s
+export const TIMEOUT_MS = 80000;
 export const CODE_RE = /^[A-Z0-9_-]{6,40}$/;
 export const SHOW = Object.freeze(["code", "used", "busy", "stuck", "email", "rate"]);
 export const ACCOUNT_SHOW = Object.freeze(["password", "name", "account"]);

@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; script-src 'self'; img-src 'self' blob: data:; connect-src https://api.skillmerc.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; script-src 'self'; img-src 'self' blob: data:; connect-src https://api.freemius.com https://api.skillmerc.com">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Pagewend: Your PDF, as a flipbook you own.</title>
-<meta name="description" content="Your PDF, as a flipbook you own. For shops, agencies and publishers.">
+<title>Free PDF to flipbook maker: page-turn books you own | Pagewend</title>
+<meta name="description" content="Turn a PDF into a page-turn flipbook in your browser, free up to 24 pages. Download the book as files for your own website. No upload, no account.">
 <link rel="canonical" href="https://pagewend.skillmerc.com/">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta property="og:title" content="Pagewend">
-<meta property="og:description" content="Your PDF, as a flipbook you own. For shops, agencies and publishers.">
+<meta property="og:description" content="Turn a PDF into a page-turn flipbook in your browser, free up to 24 pages. Download the book as files for your own website. No upload, no account.">
 <meta property="og:url" content="https://pagewend.skillmerc.com/">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://pagewend.skillmerc.com/og.png">
@@ -27,29 +27,25 @@
 <script type="module" src="landing.js"></script>
 </head>
 <body class="lp">
-<!-- The landing page: the ONLY address a store, directory or buyer is given (company/store-gate.md). The first screen
-     answers what it does (#what), who it is for (#who) and what it costs (#price); ci/shots.mjs fails a width where
-     any of the three sits below the fold. Every value comes from app.config.js through scripts/build.mjs. -->
 <header class="lp-top">
   <a class="lp-brand" href="./">Pagewend</a>
-  <a class="sk-btn sk-btn--sm" href="https://pagewend.skillmerc.com/app/">Open the app</a>
+  <span class="lp-top__end"><a class="sk-btn sk-btn--sm sk-btn--quiet lp-top__app" href="https://pagewend.skillmerc.com/app/">Open the app</a><a class="sk-btn sk-btn--sm" href="https://checkout.freemius.com/app/48430/plan/85642/licenses/5/?billing_cycle=lifetime" target="_blank" rel="noopener">Get Pro, USD 49 once</a></span>
 </header>
 <main class="lp-main">
   <div class="lp-open">
   <section class="lp-hero" aria-labelledby="what">
-    <h1 class="lp-what" id="what">Your PDF, as a flipbook you own.</h1>
-    <p class="lp-who" id="who">For shops, agencies and publishers. Drop a catalog, menu or brochure and get a page-turn book as files: a folder for your website, or one file to email. Nothing uploaded.</p>
-    <p class="lp-price" id="price">Free for books up to 24 pages. Pro <strong>USD 29 once</strong>, for books up to about 400 pages.</p>
-    <p class="lp-cta"><a class="sk-btn sk-btn--primary" href="https://pagewend.skillmerc.com/app/">Open Pagewend</a><a class="sk-btn sk-btn--quiet" href="#get-pro">See Pro</a></p>
-    <p class="lp-trust">Files you host. No share links, no reader stats.</p>
+    <h1 class="lp-what" id="what">Turn a PDF into a flipbook you own.</h1>
+    <p class="lp-who" id="who">For shops, agencies and publishers. Drop a catalog, menu or brochure and it opens as a page-turn book. Download it as files: a folder for your website, or, with Pro, one file to email.</p>
+    <p class="lp-price" id="price">Free: the whole PDF opens as a book, and books up to 24 pages are yours to download. Pro <strong>USD 49 once</strong>, for books up to about 400 pages.</p>
+    <p class="lp-cta"><label class="sk-btn sk-btn--primary lp-pick" for="lp-file">Choose a PDF</label><input class="lp-file" type="file" id="lp-file" accept="application/pdf,.pdf"><button class="sk-btn" type="button" id="lp-try">Try with our catalog</button></p>
+    <p class="lp-trust">Made in your browser. No account, no upload, no yearly plan.</p>
+    <noscript><p class="lp-trust">Pagewend makes the book in your browser, so it needs JavaScript. Turn it on and reload this page.</p></noscript>
   </section>
-  <!-- The product is its own demo: beside the headline, a real picture of our Larkholt Home catalog made with Pagewend (pages 4
-       and 5, the Kitchen leaf mid-turn; cut from CI run 48555108901, app-spread-turn-1280), and "Try with our catalog" makes that
-       32-page catalog right here with the app's own tool (landing.js), which then replaces the picture. -->
-  <section class="lp-stage" id="try" aria-label="Try Pagewend with our catalog">
+  <section class="lp-stage" id="try" aria-label="Your book">
     <img class="lp-book" src="shots/larkholt-catalog-spread.jpg" width="1000" height="686" alt="A catalog open as a page-turn book, one page turning" decoding="async" fetchpriority="high">
     <div class="lp-tool" id="lp-tool"></div>
-    <p class="lp-try"><button class="sk-btn sk-btn--primary" type="button" id="lp-try">Try with our catalog</button><noscript><a class="sk-btn" href="https://pagewend.skillmerc.com/app/">Open Pagewend</a></noscript></p>
+    <div class="lp-pro" id="lp-pro" hidden></div>
+    <p class="lp-hint">Or drop your PDF anywhere on this page.</p>
   </section>
   </div>
   <section class="lp-for" aria-labelledby="for">
@@ -62,62 +58,76 @@
   </section>
 
   <section class="lp-how" aria-labelledby="how">
-    <h2 class="lp-h2" id="how">How it works</h2>
+    <h2 class="lp-h2" id="how">How to turn a PDF into a flipbook</h2>
     <ol class="lp-steps">
       <li><strong>Drop a catalog, menu or brochure as a PDF.</strong> It opens in your browser. Nothing is uploaded to us.</li>
-      <li><strong>Turn the pages and check the book.</strong> One page or a two-page spread. Each page keeps its own shape.</li>
-      <li><strong>Download the book as files and put them on your website.</strong> A folder works on any web host. Pro adds one file to email.</li>
+      <li><strong>Turn the pages and check the book.</strong> One page or a two-page spread. Add your logo, colours and title.</li>
+      <li><strong>Download the book and put it online.</strong> A folder works on any web host. Pro adds one file to email.</li>
     </ol>
+  </section>
+  <section class="lp-where" aria-labelledby="where">
+    <h2 class="lp-h2" id="where">Where your flipbook goes</h2>
+    <ul class="lp-cards">
+      <li><strong>On your website.</strong> Upload the folder with your web host's file manager and link to it, or show it inside a page. <a href="https://pagewend.skillmerc.com/help/html5-flipbook/">See a finished one on our site</a>, with the steps for your own hosting and for shop builders.</li>
+      <li><strong>As a link you can send.</strong> No website? Drag the folder onto <a href="https://app.netlify.com/drop" target="_blank" rel="noopener noreferrer">Netlify Drop</a>, make a free account there and press "Make public". Then you have a link anyone can open. Netlify's free plan shows its own badge on the page.</li>
+      <li><strong>In an email or on a USB stick.</strong> With Pro the whole book is one HTML file. It opens with a double-click, with no internet.</li>
+    </ul>
   </section>
   <section class="lp-plans" id="get-pro" aria-labelledby="plans">
     <h2 class="lp-h2" id="plans">Free and Pro</h2>
     <div class="lp-table-wrap"><table class="lp-table">
-      <thead><tr><td></td><th scope="col">Free</th><th scope="col">Pro, USD 29 once</th></tr></thead>
+      <thead><tr><td></td><th scope="col">Free</th><th scope="col">Pro, USD 49 once</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Pages a book</th><td>Up to 24</td><td>Up to about 400</td></tr>
+        <tr><th scope="row">Open a PDF as a book</th><td>The whole PDF</td><td>The whole PDF</td></tr>
+        <tr><th scope="row">Pages in a download</th><td>Up to 24</td><td>Up to about 400</td></tr>
         <tr><th scope="row">Books</th><td>No limit</td><td>No limit</td></tr>
-        <tr><th scope="row">Single page and spread view</th><td>Yes</td><td>Yes</td></tr>
         <tr><th scope="row">Folder for your website</th><td>Yes</td><td>Yes</td></tr>
-        <tr><th scope="row">Our mark on your book</th><td>None</td><td>None</td></tr>
+        <tr><th scope="row">Single page and spread view</th><td>Yes</td><td>Yes</td></tr>
         <tr><th scope="row">Clickable links and search</th><td>Yes</td><td>Yes</td></tr>
+        <tr><th scope="row">Your logo, colours and title</th><td>Yes</td><td>Yes</td></tr>
+        <tr><th scope="row">Our name on your book</th><td>A "Made with Pagewend" link under the pages</td><td>None</td></tr>
         <tr><th scope="row">One HTML file to email</th><td>No</td><td>Yes</td></tr>
         <tr><th scope="row">Saved looks</th><td>No</td><td>Yes</td></tr>
         <tr><th scope="row">Browsers per key</th><td>No key needed</td><td>Up to 5</td></tr>
       </tbody>
     </table></div>
     <p class="lp-fine lp-once">Pay once. No yearly plan. Pro works in up to 5 browsers with one key.</p>
-    <div class="lp-plan-row"><article class="lp-plan"><h3>Free</h3><p class="lp-plan__price">USD 0</p><p>Books up to 24 pages, single page or spread view, and the folder export.</p><p class="lp-buy"><a class="sk-btn" href="https://pagewend.skillmerc.com/app/">Open the app</a></p></article><article class="lp-plan lp-plan--pro"><h3>Pro</h3><p class="lp-plan__price">USD 29 <span>once</span></p><p>Books up to about 400 pages, one file to email, and saved looks.</p><p class="lp-buy"><a class="sk-btn sk-btn--primary" href="https://checkout.freemius.com/app/48430/plan/85642/licenses/5/?billing_cycle=lifetime">Get Pro for USD 29</a></p></article></div>
-    <p class="lp-fine">One Pro key works on up to 5 browsers. Pro bought here has a 14-day money-back guarantee. After you pay, Freemius emails your license key: open Pagewend, press Pro and license, paste the key and press Activate.</p>
+    <div class="lp-plan-row"><article class="lp-plan"><h3>Free</h3><p class="lp-plan__price">USD 0</p><p>Every PDF opens as a whole book. Download books up to 24 pages as a folder for your website.</p><p class="lp-buy"><a class="sk-btn" href="https://pagewend.skillmerc.com/app/">Open the app</a></p></article><article class="lp-plan lp-plan--pro"><h3>Pro</h3><p class="lp-plan__price">USD 49 <span>once</span></p><p>Download books up to about 400 pages, with no Pagewend link, one file to email, and saved looks.</p><p class="lp-buy"><a class="sk-btn sk-btn--primary" href="https://checkout.freemius.com/app/48430/plan/85642/licenses/5/?billing_cycle=lifetime" target="_blank" rel="noopener">Get Pro, USD 49 once</a></p></article></div>
+    <p class="lp-fine">Plus VAT where it applies. Pro bought here has a 14-day money-back guarantee. After you pay, Freemius emails your license key. Already have it? <a href="https://pagewend.skillmerc.com/app/#pro">Turn Pro on in the app</a>.</p>
   </section>
   <section class="lp-keep" aria-labelledby="keep">
     <h2 class="lp-h2" id="keep">Your book is files you keep</h2>
     <ul class="lp-list">
-      <li>Pagewend does not host your book. You get the files and put them where you like: your website, or an email.</li>
-      <li>There is no share link from us, no reader stats, no email forms and no passwords. If you need those, a hosted flipbook service is the better fit, and we would rather you know now.</li>
+      <li>Pagewend does not host your book. You get the files, so there is no yearly plan to keep it online.</li>
       <li>Your book does not call home. It keeps working if you stop using Pagewend, and if we change or close.</li>
       <li>Your book holds page images and the text for search. It never includes your original PDF. People can still save a page image, so do not put anything secret in a book.</li>
+      <li>There are no reader stats, no email forms and no passwords. If you need those, a hosted flipbook service is the better fit, and we would rather you know now.</li>
     </ul>
   </section>
   <section class="lp-faq" aria-labelledby="faq">
     <h2 class="lp-h2" id="faq">Questions</h2>
     <dl>
-      <dt>Can I download the book and keep it?</dt><dd>Yes. That is the whole idea. You download a folder, and on Pro one HTML file.</dd>
+      <dt>Is it free to turn a PDF into a flipbook?</dt><dd>Yes, for books up to 24 pages, with no account. A free book has a "Made with Pagewend" link under the pages. Longer books, and books without that link, are Pro: USD 49 once.</dd>
+      <dt>How is this different from other flipbook makers?</dt><dd>Many flipbook makers keep your book on their own site and charge by the month or year. Pagewend gives you the files. Your book stays online for as long as your own website does.</dd>
+      <dt>Is my PDF uploaded?</dt><dd>No. Your browser reads the PDF and draws the pages on your own computer. We never see it.</dd>
+      <dt>Can I send my flipbook as a link?</dt><dd>Yes, once the folder is online. Put it on your website, or on a web host with a free plan such as Netlify: drag the folder in, make a free account there, press "Make public" and send the link it gives you.</dd>
       <dt>Does the page turning still work after I download it?</dt><dd>Yes. The viewer is inside the files, so the book turns pages on your site and from your own computer.</dd>
-      <dt>What happens if your company closes?</dt><dd>Your books keep working. They are plain files on your site and they never call us.</dd>
-      <dt>Will my book load slowly?</dt><dd>Pages are images sized for screens and phones. Pagewend tells you before export if a page is very heavy, so you can make it smaller.</dd>
       <dt>Do the links in my PDF work?</dt><dd>Yes. Web and email links stay clickable, and links to other pages jump there. Script links are removed for safety.</dd>
-      <dt>Is it a subscription?</dt><dd>No. Pro is USD 29 once, for as many books as you like.</dd>
+      <dt>Will my book load slowly?</dt><dd>Pages are images sized for screens and phones. Pagewend tells you before you download if a page is very heavy, so you can make it smaller.</dd>
+      <dt>What happens if your company closes?</dt><dd>Your books keep working. They are plain files on your site and they never call us.</dd>
+      <dt>Is it a subscription?</dt><dd>No. Pro is USD 49 once, for as many books as you like.</dd>
     </dl>
-    <p class="lp-fine">Not included: hosting, share links, reader stats, lead forms, passwords, paywalls, video in pages, editing the PDF.</p>
+    <p class="lp-fine">Not included: hosting, reader stats, lead forms, passwords, paywalls, video in pages, editing the PDF.</p>
   </section>
   <section class="lp-close" aria-labelledby="close">
     <h2 class="lp-h2" id="close">Turn your next PDF into a book</h2>
-    <p class="lp-cta"><a class="sk-btn sk-btn--primary" href="https://pagewend.skillmerc.com/app/">Open Pagewend</a></p>
-    <p class="lp-fine">Free for books up to 24 pages. Pro USD 29 once.</p>
+    <p class="lp-cta"><label class="sk-btn sk-btn--primary lp-pick" for="lp-file">Choose a PDF</label></p>
+    <p class="lp-fine">Free for books up to 24 pages. Pro USD 49 once.</p>
   </section>
 </main>
 <footer class="lp-foot">
   <span class="sk-made"><svg class="sk-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#050506"/><circle cx="14" cy="18" r="10.2" fill="#fff"/><circle cx="23.4" cy="9.2" r="6.2" fill="#050506"/><circle cx="23.4" cy="9.2" r="4.5" fill="#ff5a36"/></svg>Made by SKILLMERC</span>
+  <a href="https://pagewend.skillmerc.com/help/first-steps/">Help</a>
   <a href="https://skillmerc.com/privacy/pagewend/">Privacy</a>
   <a href="https://skillmerc.com/terms/">Terms</a>
   <a href="mailto:hello@skillmerc.com">hello@skillmerc.com</a>

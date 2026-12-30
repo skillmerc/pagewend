@@ -1,5 +1,7 @@
+import { pictureExt } from "./book.js";
+
 export const DEFAULT_LOOK = { background: "#26262b", accent: "#c995f5", backgroundImage: "", logo: "" };
-export const LOGO_LONG = 400, BACKGROUND_LONG = 1600; // long side in pixels after re-encoding
+export const LOGO_LONG = 400, BACKGROUND_LONG = 1600;
 const DARK = "#1d1d22", LIGHT = "#f2f2f4";
 
 const chan = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -22,23 +24,24 @@ export function makeLook(state = {}) {
   return { look, nudges };
 }
 
-export function lookForFolder(look) {
+export function lookForFolder(look, pics = {}) {
   if (!look) return undefined;
-  return { ...look, backgroundImage: look.backgroundImage ? "look/background.webp" : "", logo: look.logo ? "look/logo.webp" : "" };
+  return { ...look, backgroundImage: look.backgroundImage ? `look/background.${pictureExt(pics.background)}` : "", logo: look.logo ? `look/logo.${pictureExt(pics.logo)}` : "" };
 }
 
-export async function shrinkPicture(file, long, quality = 0.82) {
+export async function shrinkPicture(file, long, quality = 0.82, clear = false) {
   const bmp = await createImageBitmap(file);
   const s = Math.min(1, long / Math.max(bmp.width, bmp.height)), w = Math.max(1, Math.round(bmp.width * s)), h = Math.max(1, Math.round(bmp.height * s));
   const c = new OffscreenCanvas(w, h); c.getContext("2d").drawImage(bmp, 0, 0, w, h); bmp.close?.();
-  return c.convertToBlob({ type: "image/webp", quality });
+  const b = await c.convertToBlob({ type: "image/webp", quality });
+  return clear || b.type === "image/webp" ? b : c.convertToBlob({ type: "image/jpeg", quality: quality + 0.04 });
 }
 
-export const LOOKS_KEY = "pagewend.looks", LOOKS_MAX = 8;
+export const LOOKS_KEY = "pagewend.looks", LOOKS_MAX = 8, OURS = /^data:image\/(webp|png|jpeg);base64,/;
 export function savedLooks(store) { try { const v = JSON.parse(store.getItem(LOOKS_KEY) || "[]"); return Array.isArray(v) ? v.filter((x) => x && typeof x.name === "string") : []; } catch { return []; } }
 export function saveLook(store, name, look) {
   const clean = { name: String(name).slice(0, 60), background: cleanHex(look.background, DEFAULT_LOOK.background), accent: cleanHex(look.accent, DEFAULT_LOOK.accent),
-    logo: /^data:image\/webp;base64,/.test(look.logo || "") ? look.logo : "", backgroundImage: /^data:image\/webp;base64,/.test(look.backgroundImage || "") ? look.backgroundImage : "" };
+    logo: OURS.test(look.logo || "") ? look.logo : "", backgroundImage: OURS.test(look.backgroundImage || "") ? look.backgroundImage : "" };
   const list = [clean, ...savedLooks(store).filter((x) => x.name !== clean.name)].slice(0, LOOKS_MAX);
   try { store.setItem(LOOKS_KEY, JSON.stringify(list)); return list; } catch { return null; }
 }

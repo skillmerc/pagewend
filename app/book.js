@@ -52,11 +52,14 @@ export function looksLikePdf(bytes) {
   return b.length >= 5 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 && b[4] === 0x2d;
 }
 
+export const pictureKind = (b) => (b?.[0] === 0xff ? "jpeg" : b?.[0] === 0x89 ? "png" : "webp");
+export const pictureExt = (b) => pictureKind(b).replace("jpeg", "jpg");
+
 export function bookJson(title, pages, opts = {}) {
   return {
     format: "pagewend-book", version: 2, title: String(title || "Book"), rtl: opts.rtl === true,
-    pages: pages.map((p, i) => ({ file: `pages/${String(i + 1).padStart(4, "0")}.webp`, width: p.width, height: p.height, links: Array.isArray(p.links) ? p.links : [], text: typeof p.text === "string" ? p.text : "" })),
+    pages: pages.map((p, i) => ({ file: `pages/${String(i + 1).padStart(4, "0")}.${pictureExt(p.bytes)}`, width: p.width, height: p.height, links: Array.isArray(p.links) ? p.links : [], text: typeof p.text === "string" ? p.text : "" })),
     dropped: Array.isArray(opts.dropped) ? opts.dropped.map((d) => ({ page: d.page, url: String(d.url || ""), reason: String(d.reason || "") })) : [],
-    ...(opts.look ? { look: { ...opts.look } } : {}), // task 3106: background, ink, accent, accent ink, picture and logo addresses
+    ...(opts.look ? { look: { ...opts.look } } : {}),
   };
 }

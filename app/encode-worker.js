@@ -4,7 +4,8 @@ self.onmessage = async (e) => {
     const c = new OffscreenCanvas(bitmap.width, bitmap.height);
     c.getContext("2d").drawImage(bitmap, 0, 0);
     bitmap.close();
-    const blob = await c.convertToBlob({ type: "image/webp", quality: 0.82 });
+    let blob = await c.convertToBlob({ type: "image/webp", quality: 0.82 });
+    if (blob.type !== "image/webp") blob = await c.convertToBlob({ type: "image/jpeg", quality: 0.86 });
     self.postMessage({ id, blob });
   } catch (err) {
     self.postMessage({ id, error: String(err?.message || err) });

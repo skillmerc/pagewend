@@ -10,7 +10,7 @@ export const LICENCE_CONFIG = Object.freeze(licenceConfig());
 export const STORAGE_ITEM = `${APP.slug}.licence`;
 export const VALIDATE_EVERY_MS = 24 * 60 * 60 * 1000;
 export const TIMEOUT_MS = 8000;
-export const STALE_AFTER_MS = 7 * VALIDATE_EVERY_MS; // "Pro (not checked lately)": still Pro, said honestly
+export const STALE_AFTER_MS = 7 * VALIDATE_EVERY_MS;
 export const STOP_CODES = Object.freeze(["invalid_license_key", "license_expired", "license_cancelled", "license_not_found", "install_not_found"]);
 const SEAT_CODES = ["license_utilized"];
 const STOP_REASON = { invalid_license_key: "cancelled_or_freed", license_expired: "expired", license_cancelled: "cancelled", license_not_found: "not_found", install_not_found: "not_found" };
@@ -48,7 +48,7 @@ export function createLicence({ fetchFn, storage, now = () => Date.now(), random
         });
       } catch { return { kind: "trouble" }; }
       if (res.status >= 500 || res.status === 429) return { kind: "trouble" };
-      if (!/json/i.test(res.headers?.get?.("content-type") || "")) return { kind: "trouble" }; // an nginx or Wi-Fi login page
+      if (!/json/i.test(res.headers?.get?.("content-type") || "")) return { kind: "trouble" };
       let data;
       try { data = await res.json(); } catch { return { kind: "trouble" }; }
       if (!data || typeof data !== "object") return { kind: "trouble" };
@@ -80,7 +80,7 @@ export function createLicence({ fetchFn, storage, now = () => Date.now(), random
 
   const trouble = () => ({ ok: false, code: "trouble", message: { title: t("lic.trouble.title"), body: t("lic.trouble.body") } });
   const holdsInstall = (s) => s.status === "active" && !!s.key && !!s.installId;
-  let inFlight = null; // the Activate now running: a second press while it runs gets the same answer, not a second call
+  let inFlight = null;
 
   async function activateOnce(key) {
     let s = load();
@@ -92,7 +92,7 @@ export function createLicence({ fetchFn, storage, now = () => Date.now(), random
         const r = await call("POST", `${base()}/licenses/deactivate.json`, { uid: s.uid, install_id: Number(s.installId), license_key: s.key });
         if (r.kind === "trouble") return trouble();
       }
-      const uidNow = load().uid; // the browser id stays (as "Free this browser" keeps it)
+      const uidNow = load().uid;
       save(uidNow ? { uid: uidNow, status: "free" } : { status: "free" });
       s = load();
     }
@@ -105,12 +105,12 @@ export function createLicence({ fetchFn, storage, now = () => Date.now(), random
       return { ok: false, code: r.code, message: { title: t(`lic.${which}.title`, { n: config.seatsPerKey }), body: t(`lic.${which}.body`) } };
     }
     const installId = r.data.install_id != null ? String(r.data.install_id) : null;
-    if (!installId) return { ok: false, code: "trouble", message: { title: t("lic.trouble.title"), body: t("lic.troubleSent.body") } }; // a 200 with no install id is not Freemius's answer: nobody gains Pro
+    if (!installId) return { ok: false, code: "trouble", message: { title: t("lic.trouble.title"), body: t("lic.troubleSent.body") } };
     const at = now();
     save({ uid, key, installId, licenceId: r.data.license_id != null ? String(r.data.license_id) : null, planId: r.data.license_plan_id != null ? String(r.data.license_plan_id) : null,
       planName: typeof r.data.license_plan_name === "string" ? r.data.license_plan_name : null, expiration: null, quota: null, activated: null,
       status: "active", reason: null, activatedAt: at, lastOkAt: at, lastCheckedAt: null });
-    await api.validate({ force: true }); // the activate answer carries no expiry (Threadkeep lesson, 14 Nov)
+    await api.validate({ force: true });
     const st = api.status();
     return { ok: st.pro, code: st.pro ? "active" : "stopped", message: st.pro ? { title: t("lic.activated.title"), body: t("lic.activated.body") } : { title: t("lic.stopped.title"), body: t("lic.stopped.body") } };
   }
@@ -137,7 +137,7 @@ export function createLicence({ fetchFn, storage, now = () => Date.now(), random
       if (r.kind === "trouble") { save({ ...s, note: "trouble" }); return { ok: false, pro: true, trouble: true, message: { title: t("lic.checkTrouble"), body: "" } }; }
       if (r.kind === "error") {
         if (STOP_CODES.includes(r.code)) return stop(s, STOP_REASON[r.code]);
-        save({ ...s, note: "trouble" }); // an unknown code is not an explicit answer: Pro stays
+        save({ ...s, note: "trouble" });
         return { ok: false, pro: true, trouble: true, message: { title: t("lic.checkTrouble"), body: "" } };
       }
       if (r.data.id == null) { save({ ...s, note: "trouble" }); return { ok: false, pro: true, trouble: true, message: { title: t("lic.checkTrouble"), body: "" } }; }
@@ -182,6 +182,6 @@ export function createLicence({ fetchFn, storage, now = () => Date.now(), random
 
 export function browserLicence() {
   const ls = globalThis.localStorage;
-  const storage = { get: (k) => { try { return ls.getItem(k); } catch { return null; } }, set: (k, v) => { try { ls.setItem(k, v); } catch { /* private mode: Pro for this visit only */ } }, remove: (k) => { try { ls.removeItem(k); } catch { /* nothing to do */ } } };
+  const storage = { get: (k) => { try { return ls.getItem(k); } catch { return null; } }, set: (k, v) => { try { ls.setItem(k, v); } catch {} }, remove: (k) => { try { ls.removeItem(k); } catch {} } };
   return createLicence({ fetchFn: (url, init) => globalThis.fetch(url, init), storage });
 }

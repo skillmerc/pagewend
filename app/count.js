@@ -34,12 +34,12 @@ export function refOf(referrer, host, base = "/") {
   try { if (!referrer) return ""; const u = new URL(referrer); return u.hostname === host && u.pathname.startsWith(base) ? "" : u.hostname + u.pathname; } catch { return ""; }
 }
 
-export function payload(ctx, place, e) {
+export function payload(ctx, place, e, what = "") {
   const q = new URLSearchParams(ctx.search || "");
   return {
     v: 1, id: cut(ctx.id, 40), e, p: `/${ctx.host}/${place === "app" ? "app/" : ""}`,
     r: refOf(ctx.referrer, ctx.site || ctx.host, ctx.base || "/"), us: cut(q.get("utm_source")), um: cut(q.get("utm_medium")), uc: cut(q.get("utm_campaign")),
-    w: Number.isFinite(ctx.width) ? Math.round(ctx.width) : 0, tz: cut(ctx.tz, 64), l: cut(ctx.lang, 35), t: "", z: "",
+    w: Number.isFinite(ctx.width) ? Math.round(ctx.width) : 0, tz: cut(ctx.tz, 64), l: cut(ctx.lang, 35), t: what, z: "",
   };
 }
 
@@ -59,9 +59,9 @@ export function createCounter(cfg, place, env = {}) {
   const transmit = env.send || ((url, body) => {
     try { g.fetch(url, { method: "POST", body, mode: "no-cors", keepalive: true, credentials: "omit", referrerPolicy: "strict-origin", headers: { "content-type": "text/plain" } }).catch(() => {}); } catch {}
   });
-  const fire = (e) => {
+  const fire = (e, what) => {
     if (reason) return;
-    try { const o = payload(ctx, place, e); sent.push(o); transmit(COLLECTOR, JSON.stringify(o)); } catch {}
+    try { const o = payload(ctx, place, e, what); sent.push(o); transmit(COLLECTOR, JSON.stringify(o)); } catch {}
   };
   let viewed = false;
   return {
@@ -69,6 +69,8 @@ export function createCounter(cfg, place, env = {}) {
     get on() { return !reason; },
     get reason() { return reason; },
     view() { if (!viewed) { viewed = true; fire("view"); } },
+    loaded() { fire("pick"); },
+    checkout() { fire("click", "checkout"); },
     finish() { fire("finish"); },
   };
 }

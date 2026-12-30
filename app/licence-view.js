@@ -1,6 +1,7 @@
 import { t } from "./strings.js";
 import APP from "./config.js";
-import { getProUrl, saleOpen } from "./gate.js";
+import { saleOpen } from "./gate.js";
+import { getProLink } from "./pro-note.js";
 import { RESET_URL, DELETE_URL, PRIVACY_URL } from "./account.js";
 
 const el = (tag, cls, kids = []) => { const e = document.createElement(tag); if (cls) e.className = cls; for (const k of [].concat(kids)) if (k != null) e.append(typeof k === "string" ? document.createTextNode(k) : k); return e; };
@@ -14,31 +15,25 @@ const ICONS = {
 export function noticeIcon(kind) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("class", "sk-notice__icon"); svg.setAttribute("viewBox", "0 0 16 16"); svg.setAttribute("aria-hidden", "true");
-  svg.innerHTML = ICONS[kind] || ICONS.info; // fixed markup from this file only, never user text
+  svg.innerHTML = ICONS[kind] || ICONS.info;
   return svg;
 }
 
-export function getProLink(cls = "sk-btn sk-btn--primary") {
-  const a = el("a", cls, t("gate.getPro"));
-  a.href = getProUrl(); a.target = "_blank"; a.rel = "noopener"; a.title = t("licView.getProHint");
-  return a;
-}
-
-export function renderLicence(box, licence, { onChange, onBack, message = null, focusId = null, sale = saleOpen() } = {}) {
+export function renderLicence(box, licence, { onChange, onBack, onCheckout, onPro, hasBook = false, message = null, focusId = null, sale = saleOpen() } = {}) {
   box.textContent = "";
   const st = licence.status();
-  if (st.endNotice) licence.endNoticeSeen?.(); // this screen shows the ended line itself: the app notice is not shown again
+  if (st.endNotice) licence.endNoticeSeen?.();
   const soon = !sale && !st.pro;
-  const redraw = (m, f = null) => renderLicence(box, licence, { onChange, onBack, message: m, focusId: f, sale });
+  const redraw = (m, f = null) => renderLicence(box, licence, { onChange, onBack, onCheckout, onPro, hasBook, message: m, focusId: f, sale });
   const title = el("h1", "as-h1", t(soon ? "licView.titleSoon" : "licView.title")); title.tabIndex = -1;
-  box.append(el("div", "as-bar", [title, button(t("licView.back"), "", onBack)]));
+  box.append(el("div", "as-bar", [title, button(t(hasBook ? "licView.backBook" : "licView.back"), "", onBack)]));
   if (message) {
     const n = el("div", `sk-notice sk-notice--${message.kind}`, [noticeIcon(message.kind), el("p", "sk-notice__title", message.title), " ", message.body ? el("p", "sk-notice__body", message.body) : null]);
     n.setAttribute("role", message.kind === "error" ? "alert" : "status");
     box.append(n);
   }
   const showAcct = !!ACCOUNT && (!st.pro || !!ACCOUNT.status()), acctFirst = showAcct && !!ACCOUNT.status();
-  if (acctFirst) box.append(accountCard(box, onChange, redraw));
+  if (acctFirst) box.append(accountCard(box, onChange, redraw, onPro));
   const card = el("section", "sk-card as-card");
   card.append(el("div", "sk-card__head", [el("h2", "sk-card__label", t("licView.plan")), el("span", `sk-pill sk-pill--${st.pro ? "pro" : "free"}`, st.label)]));
   card.append(el("p", "", soon ? t("licView.detailSoon") : st.detail));
@@ -61,15 +56,16 @@ export function renderLicence(box, licence, { onChange, onBack, message = null, 
   } else if (soon) {
     card.append(el("p", "as-soon", t("licView.soon")));
   } else {
-    card.append(el("div", "as-row", [getProLink()]));
+    card.append(el("div", "as-row as-buy", [getProLink({ onCheckout }), el("span", "sk-muted", t("licView.terms"))]));
     const input = el("input", "sk-input"); input.id = "licence-key"; input.type = "text"; input.autocomplete = "off"; input.spellcheck = false;
     input.placeholder = t("licView.keyPlaceholder");
     const label = el("label", "sk-label", t("licView.keyLabel")); label.htmlFor = input.id;
     const go = button(t("licView.activate"), "", async () => {
       busy(go, t("licView.activating"));
       const r = await licence.activate(input.value);
-      input.value = ""; // the key is never left on screen; only its last 4 characters are shown once active
+      input.value = "";
       onChange?.();
+      if (r.ok && onPro?.()) return;
       redraw({ kind: r.ok ? "success" : "error", ...r.message });
     });
     const form = el("form", "sk-field", [label, el("div", "as-row as-row--fill", [input, go])]);
@@ -77,7 +73,7 @@ export function renderLicence(box, licence, { onChange, onBack, message = null, 
     card.append(el("h3", "as-h3", t("licView.haveKey")), form);
   }
   box.append(card);
-  if (showAcct && !acctFirst) box.append(accountCard(box, onChange, redraw));
+  if (showAcct && !acctFirst) box.append(accountCard(box, onChange, redraw, onPro));
   box.append(el("section", "sk-card as-card", soon ? [
     el("div", "sk-card__head", [el("h2", "sk-card__label", t("licView.sentTitle"))]),
     el("p", "", t("licView.privacySoon")),
@@ -107,7 +103,7 @@ export function endedNotice(licence, { onOpen } = {}) {
 
 function button(label, cls, onClick) {
   const b = el("button", `sk-btn ${cls}`.trim(), label); b.type = "button";
-  b.addEventListener("click", (e) => { if (!b.disabled) onClick(e); }); // a second press while busy sends nothing
+  b.addEventListener("click", (e) => { if (!b.disabled) onClick(e); });
   return b;
 }
 function busy(b, label) { b.disabled = true; b.setAttribute("aria-busy", "true"); b.textContent = label; }
@@ -121,7 +117,7 @@ function field(id, labelText, type, autocomplete, max) {
   return { input, box: el("div", "sk-field", [label, input]) };
 }
 function outLink(cls, text, url) { const a = el("a", cls, text); a.href = url; a.target = "_blank"; a.rel = "noopener"; return a; }
-function accountCard(box, onChange, redraw) {
+function accountCard(box, onChange, redraw, onPro) {
   const who = ACCOUNT.status();
   const card = el("section", "sk-card as-card as-account");
   const head = el("h2", "sk-card__label", who ? t("acct.openSigned") : t("acct.title")); head.id = "acct-title";
@@ -144,7 +140,7 @@ function accountCard(box, onChange, redraw) {
     const email = field("acct-email", t("acct.email"), "email", "email", 254);
     email.input.value = typedEmail || ACCOUNT.lastEmail();
     const pw = field("acct-password", t("acct.password"), "password", "current-password", 128);
-    const go = el("button", "sk-btn sk-btn--primary", t("acct.submit")); go.type = "submit"; go.id = "acct-submit";
+    const go = el("button", "sk-btn", t("acct.submit")); go.type = "submit"; go.id = "acct-submit";
     const forgot = outLink("as-account__link", t("acct.forgot"), RESET_URL); forgot.id = "acct-forgot"; forgot.setAttribute("aria-describedby", "acct-forgot-hint");
     const form = el("form", "as-account__form", [email.box, pw.box, el("div", "as-row as-account__actions", [go, forgot])]);
     form.setAttribute("novalidate", "");
@@ -155,9 +151,10 @@ function accountCard(box, onChange, redraw) {
       busy(go, t("acct.submitting")); wait.textContent = t("acct.wait");
       typedEmail = email.input.value.trim();
       const r = await ACCOUNT.signIn(email.input.value, pw.input.value);
-      pw.input.value = ""; // the password is never left on screen or kept
+      pw.input.value = "";
       onChange?.();
       if (r.ok) typedEmail = "";
+      if (r.ok && onPro?.()) return;
       redraw(r.message, r.ok ? null : r.state === "empty" && !typedEmail ? "acct-email" : "acct-password");
     });
     const forgotHint = el("p", "sk-muted", t("acct.forgotHint")); forgotHint.id = "acct-forgot-hint";

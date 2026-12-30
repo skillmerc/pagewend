@@ -38,7 +38,7 @@ export async function renderPage(doc, n, long = 1600) {
   canvas.width = size.width; canvas.height = size.height;
   await page.render({ canvas, viewport, background: "#ffffff" }).promise;
   const bitmap = await createImageBitmap(canvas);
-  canvas.width = canvas.height = 0; // free the pixels at once: a 200-page book must not hold 200 canvases
+  canvas.width = canvas.height = 0;
   page.cleanup();
   const blob = await toWebp(bitmap);
   return { blob, width: size.width, height: size.height, sourceWidth: base.width, sourceHeight: base.height };

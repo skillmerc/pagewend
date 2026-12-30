@@ -8,13 +8,14 @@ export const VIEWER_WORDS = {
   search: "Search this book", searchGo: "Search", results: "Search results", none: "No page has those words.", noText: "This book has no text to search: its pages are pictures.",
   some: "{n} pages match.", one: "1 page matches.", close: "Close the search", goTo: "Go to page {n}", open: "Open {href} in a new tab",
   email: "Email {to}", page: "Page {n}", book: "Book", keys: "Arrow keys turn pages. Plus and minus zoom. Escape closes.",
+  full: "Full screen", fullOff: "Leave full screen",
 };
 
 export const TURN_MS = { spread: 700, single: 560 };
 
 export function mountViewer(root, book, opts) {
   opts = opts || {};
-  var TURN_MS = { spread: 700, single: 560 }; // the same numbers as the exported TURN_MS (the export copies only this function)
+  var TURN_MS = { spread: 700, single: 560 };
   var doc = opts.doc || document, win = opts.win || window, W = opts.words || {};
   var word = function (k, v) { var s = String(W[k] || k); if (v) for (var key in v) s = s.split("{" + key + "}").join(String(v[key])); return s; };
   var pages = book.pages, total = pages.length, rtl = book.rtl === true;
@@ -25,10 +26,13 @@ export function mountViewer(root, book, opts) {
   var list = views(pages, mode), at = 0, zoom = 1, ZOOMS = [1, 1.5, 2, 3], turning = null, warm = [], shown = [];
   var make = function (tag, cls, text) { var e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = String(text); return e; };
   var button = function (cls, text, label) { var b = make("button", cls, text); b.type = "button"; if (label) { b.setAttribute("aria-label", label); b.title = label; } return b; };
+  var icon = function (d) { var s = make("span", "pw-v__i"); s.setAttribute("aria-hidden", "true"); s.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + d + '"/></svg>'; return s; };
+  var iconButton = function (cls, d, label) { var b = button(cls, null, label); b.append(icon(d)); return b; };
+  var LEFT = "M15 5l-7 7 7 7", RIGHT = "M9 5l7 7-7 7", FULL = "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", UNFULL = "M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5";
 
   root.textContent = "";
   root.classList.add("pw-v");
-  if (rtl) { root.classList.add("pw-v--rtl"); root.setAttribute("dir", "rtl"); }
+  root.classList[rtl ? "add" : "remove"]("pw-v--rtl"); root.setAttribute("dir", rtl ? "rtl" : "ltr");
   root.setAttribute("role", "region");
   root.setAttribute("aria-roledescription", "book");
   root.setAttribute("aria-label", String(book.title || word("book")));
@@ -40,27 +44,40 @@ export function mountViewer(root, book, opts) {
   var qGo = button("pw-v__btn", word("searchGo"));
   qGo.type = "submit";
   form.append(q, qGo);
-  var zOut = button("pw-v__btn pw-v__zoom", "-", word("zoomOut")), zIn = button("pw-v__btn pw-v__zoom", "+", word("zoomIn"));
+  var fBtn = iconButton("pw-v__btn pw-v__findbtn", "M10.5 17a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13zM20 20l-4.9-4.9", word("search"));
+  fBtn.setAttribute("aria-expanded", "false");
+  var zOut = iconButton("pw-v__btn pw-v__zoom", "M5 12h14", word("zoomOut")), zIn = iconButton("pw-v__btn pw-v__zoom", "M12 5v14M5 12h14", word("zoomIn"));
   var zLabel = make("span", "pw-v__zl", "100%");
-  var tBtn = button("pw-v__btn pw-v__pagesbtn", word("pages"), word("pagesLabel"));
+  var tBtn = iconButton("pw-v__btn pw-v__pagesbtn", "M4 4h6v7H4zM14 4h6v7h-6zM4 15h6v5H4zM14 15h6v5h-6z", word("pagesLabel"));
+  tBtn.append(make("span", "pw-v__bt", word("pages")));
   top.append(form, make("span", "pw-v__tools", null));
-  top.lastChild.append(zOut, zLabel, zIn, tBtn);
+  top.lastChild.append(fBtn, zOut, zLabel, zIn, tBtn);
+  var wide = opts.full || root, fsBtn = null;
+  if (doc.fullscreenEnabled && wide.requestFullscreen) {
+    fsBtn = iconButton("pw-v__btn pw-v__fullbtn", FULL, word("full"));
+    top.lastChild.append(fsBtn);
+    fsBtn.addEventListener("click", function () { var p = doc.fullscreenElement ? doc.exitFullscreen() : wide.requestFullscreen(); if (p && p.catch) p.catch(function () {}); });
+    wide.addEventListener("fullscreenchange", function () {
+      var on = doc.fullscreenElement === wide, name = word(on ? "fullOff" : "full");
+      fsBtn.textContent = ""; fsBtn.append(icon(on ? UNFULL : FULL)); fsBtn.setAttribute("aria-label", name); fsBtn.title = name; refit();
+    });
+  }
   var found = make("div", "pw-v__found"); found.hidden = true;
-  var foundLine = make("p", "pw-v__foundline"); foundLine.setAttribute("aria-live", "polite");
+  var foundLine = make("p", "pw-v__foundline"); foundLine.setAttribute("aria-live", "polite"); foundLine.dir = "auto";
   var results = make("ol", "pw-v__results"); results.setAttribute("aria-label", word("results"));
-  var closeFound = button("pw-v__btn", "x", word("close"));
+  var closeFound = iconButton("pw-v__btn", "M6 6l12 12M18 6L6 18", word("close"));
   found.append(foundLine, closeFound, results);
 
   var stage = make("div", "pw-v__stage"), bookEl = make("div", "pw-v__book");
-  stage.setAttribute("data-scroller", "xy"); // zoomed, the page scrolls inside the stage (task 3115)
+  stage.setAttribute("data-scroller", "xy");
   stage.append(bookEl);
-  var prev = button("pw-v__btn pw-v__turnbtn pw-v__prev", rtl ? ">" : "<", word("prev")), next = button("pw-v__btn pw-v__turnbtn pw-v__next", rtl ? "<" : ">", word("next"));
+  var prev = iconButton("pw-v__btn pw-v__turnbtn pw-v__prev", rtl ? RIGHT : LEFT, word("prev")), next = iconButton("pw-v__btn pw-v__turnbtn pw-v__next", rtl ? LEFT : RIGHT, word("next"));
   var label = make("p", "pw-v__label"); label.setAttribute("aria-live", "polite");
   var nav = make("div", "pw-v__nav"); nav.append(prev, label, next);
   var strip = make("nav", "pw-v__thumbs"); strip.setAttribute("aria-label", word("pagesLabel"));
-  strip.setAttribute("data-scroller", "x"); // a horizontal scroller: thumbnails past its edges are scrolled, not off the page
-  strip.hidden = phone.matches;
-  tBtn.setAttribute("aria-expanded", String(!strip.hidden));
+  strip.setAttribute("data-scroller", "x");
+  function openStrip(on) { strip.hidden = !on; tBtn.setAttribute("aria-expanded", String(on)); }
+  openStrip(false);
   var thumbs = [];
   for (var t = 0; t < total; t++) {
     var tb = button("pw-v__thumb", null, word("goTo", { n: t + 1 })), ti = make("img", "pw-v__timg");
@@ -68,7 +85,7 @@ export function mountViewer(root, book, opts) {
     tb.append(ti, make("span", "pw-v__tn", t + 1)); tb.dataset.page = String(t);
     thumbs.push(tb); strip.append(tb);
   }
-  var hint = make("p", "pw-v__hint", word("keys"));
+  var hint = make("p", "pw-v__hint", word("keys")); hint.dir = "auto";
   var head = make("div", "pw-v__head"), logo = make("img", "pw-v__logo"), htitle = make("p", "pw-v__title"), bgImg = make("img", "pw-v__bgimg");
   logo.alt = ""; bgImg.alt = ""; bgImg.setAttribute("aria-hidden", "true"); head.append(logo, htitle);
   var lookSrc = function (v) { v = String(v || ""); return /^(look\/[a-z0-9-]+\.(webp|png|jpe?g)|data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+\/=]+|blob:[^\s"'<>]+)$/.test(v) ? v : ""; };
@@ -88,23 +105,22 @@ export function mountViewer(root, book, opts) {
   }
   setLook(book.look);
   if (!book.look) head.hidden = true;
-  root.append(bgImg, head, top, found, stage, nav, strip, hint);
+  top.prepend(head);
+  root.append(bgImg, top, found, stage, nav, strip, hint);
 
   function space() {
     var w = stage.clientWidth || 0, h = stage.clientHeight || 0;
-    var pad = w > 640 ? 56 : 20; // task 3120: room round the book, as on a table
-    return { w: Math.max(200, w ? w - pad : 900), h: Math.max(200, h ? h - pad : 640) };
+    var pad = w > 640 && h > 400 ? 28 : 10;
+    return { w: Math.max(80, w ? w - pad : 900), h: Math.max(80, h ? h - pad : 640) };
   }
   function layout(v, into) {
     var room = space(), made = [];
-    var lone = false, side = null; // a lone page (the cover, a landscape page, a last page) stands centred
     var sumW = 0, maxH = 0;
     v.forEach(function (i) { sumW += pages[i].width; maxH = Math.max(maxH, pages[i].height); });
-    var s = Math.min((lone ? room.w / 2 : room.w) / sumW, room.h / maxH) * zoom;
-    v.forEach(function (i, k) { made.push(pageEl(i, s, v.length === 2 ? (k === 0 ? (rtl ? "r" : "l") : (rtl ? "l" : "r")) : (side ? (rtl ? (side === "r" ? "l" : "r") : side) : "c"), into)); });
+    var s = Math.min(room.w / sumW, room.h / maxH) * zoom;
+    v.forEach(function (i, k) { made.push(pageEl(i, s, v.length === 2 ? ((k === 0) !== rtl ? "l" : "r") : "c", into)); });
     return made;
   }
-  function spacer(w) { var e = make("div", "pw-v__spacer"); e.style.width = Math.round(w) + "px"; return e; }
   function pageEl(i, s, side, into) {
     var p = pages[i], box = make("div", "pw-v__pg"), img = make("img", "pw-v__img");
     box.dataset.side = side; box.dataset.page = String(i);
@@ -124,7 +140,7 @@ export function mountViewer(root, book, opts) {
     var a = make("a", "pw-v__link"), href = null, n = 0;
     if (typeof l.page === "number" && l.page >= 1 && l.page <= total && Math.floor(l.page) === l.page) n = l.page;
     else href = safeHref(l.href);
-    if (!n && !href) return null; // checked again here: a changed book.json cannot add a script link
+    if (!n && !href) return null;
     var num = function (x) { x = Number(x); return x >= 0 && x <= 1 ? x * 100 : 0; };
     a.style.left = num(l.x) + "%"; a.style.top = num(l.y) + "%"; a.style.width = num(l.w) + "%"; a.style.height = num(l.h) + "%";
     if (n) {
@@ -151,6 +167,7 @@ export function mountViewer(root, book, opts) {
     warm = [];
     [at - 1, at + 1, at + 2].forEach(function (k) { if (k >= 0 && k < list.length) list[k].forEach(function (i) { if (typeof Image === "function") { var im = new Image(); im.decoding = "async"; im.src = srcOf(i); warm.push(im); } }); });
   }
+  function refit() { endTurn(); draw(); }
   function thumbTo(b) {
     var sw = strip.clientWidth || 0; if (!sw) return;
     var x = (b.offsetLeft || 0) - (strip.offsetLeft || 0) - (sw - (b.offsetWidth || 0)) / 2;
@@ -163,7 +180,7 @@ export function mountViewer(root, book, opts) {
   function turn(old, d) {
     var motion = !still.matches && typeof bookEl.animate === "function";
     if (!motion) { draw(); return; }
-    var geo = (d > 0) !== rtl ? 1 : -1; // 1: the right-hand page lifts and turns to the left
+    var geo = (d > 0) !== rtl ? 1 : -1;
     var lift = null, stay = null;
     old.forEach(function (o) { if (o.side === (geo > 0 ? "r" : "l")) lift = o; else if (o.side === (geo > 0 ? "l" : "r")) stay = o; });
     draw();
@@ -172,7 +189,7 @@ export function mountViewer(root, book, opts) {
     var layer = make("div", "pw-v__turn"), anim;
     stage.append(layer);
     var anims = [], hide = null, D = TURN_MS.spread, EASE = "cubic-bezier(.3,.1,.3,1)";
-    if (mode === "spread" && !lift && old.length === 1 && old[0].side === "c") lift = old[0]; // the centred cover (or a lone page) turns too
+    if (mode === "spread" && !lift && old.length === 1 && old[0].side === "c") lift = old[0];
     if (mode === "spread" && !land && shown.length === 1 && shown[0].dataset.side === "c") land = shown[0];
     if (mode === "spread" && lift && land) {
       if (stay) { var keep = face(stay.src, false); keep.className = "pw-v__still"; place(keep, stay.r); layer.append(keep); }
@@ -217,7 +234,7 @@ export function mountViewer(root, book, opts) {
     var to = Math.min(list.length - 1, Math.max(0, at + d));
     if (to === at) return;
     endTurn();
-    if (zoom > 1) { zoom = 1; stage.classList.remove("pw-v__stage--zoomed"); stage.scrollTop = 0; stage.scrollLeft = 0; zLabel.textContent = "100%"; zIn.disabled = false; zOut.disabled = true; draw(); } // a turn always shows the whole page
+    if (zoom > 1) { zoom = 1; stage.classList.remove("pw-v__stage--zoomed"); stage.scrollTop = 0; stage.scrollLeft = 0; zLabel.textContent = "100%"; zIn.disabled = false; zOut.disabled = true; draw(); }
     var old = shown.map(function (e) { return { side: e.dataset.side, src: srcOf(Number(e.dataset.page)), r: rectIn(e) }; });
     at = to;
     turn(old, d);
@@ -236,29 +253,34 @@ export function mountViewer(root, book, opts) {
   function search(text) {
     var hits = searchBook(pages, text, 50);
     results.textContent = "";
-    if (foldText(text).trim().length < 2) { found.hidden = true; return hits; }
+    if (foldText(text).trim().length < 2) { closeHits(); return hits; }
     found.hidden = false;
     var anyText = pages.some(function (p) { return typeof p.text === "string" && p.text.trim() !== ""; });
     foundLine.textContent = hits.length ? (hits.length === 1 ? word("one") : word("some", { n: hits.length })) : anyText ? word("none") : word("noText");
     hits.forEach(function (h) {
       var li = make("li"), b = button("pw-v__hit"), mark = make("mark", null, h.match);
       b.append(make("strong", null, word("page", { n: h.page + 1 }) + ": "), doc.createTextNode(h.before), mark, doc.createTextNode(h.after));
-      b.addEventListener("click", function () { goPage(h.page); });
+      b.addEventListener("click", function () { if (phone.matches) { closeSearch(); root.focus({ preventScroll: true }); } goPage(h.page); });
       li.append(b); results.append(li);
     });
+    if (phone.matches) openStrip(false);
+    refit();
     return hits;
   }
-  function closeSearch() { found.hidden = true; results.textContent = ""; q.value = ""; }
+  function closeHits() { results.textContent = ""; if (!found.hidden) { found.hidden = true; refit(); } }
+  function openFind(on) { root.classList[on ? "add" : "remove"]("pw-v--find"); fBtn.setAttribute("aria-expanded", String(on)); refit(); if (on) q.focus(); }
+  function closeSearch() { q.value = ""; closeHits(); if (root.classList.contains("pw-v--find")) openFind(false); }
 
   prev.addEventListener("click", function () { go(-1); });
   next.addEventListener("click", function () { go(1); });
   zIn.addEventListener("click", function () { zoomStep(1); });
   zOut.addEventListener("click", function () { zoomStep(-1); });
-  tBtn.addEventListener("click", function () { strip.hidden = !strip.hidden; tBtn.setAttribute("aria-expanded", String(!strip.hidden)); if (!strip.hidden) draw(); });
+  tBtn.addEventListener("click", function () { if (phone.matches && strip.hidden) closeSearch(); openStrip(strip.hidden); refit(); });
+  fBtn.addEventListener("click", function () { if (root.classList.contains("pw-v--find")) closeSearch(); else openFind(true); });
   thumbs.forEach(function (b, i) { b.addEventListener("click", function () { goPage(i); }); });
   form.addEventListener("submit", function (e) { e.preventDefault(); search(q.value); });
-  q.addEventListener("input", function () { if (!q.value) closeSearch(); });
-  closeFound.addEventListener("click", function () { closeSearch(); q.focus(); });
+  q.addEventListener("input", function () { if (!q.value) closeHits(); });
+  closeFound.addEventListener("click", function () { closeSearch(); (fBtn.offsetParent ? fBtn : q).focus(); });
   var down = null, swiped = false;
   stage.addEventListener("pointerdown", function (e) { down = { x: e.clientX, y: e.clientY }; swiped = false; });
   stage.addEventListener("pointerup", function (e) {
@@ -272,9 +294,10 @@ export function mountViewer(root, book, opts) {
     var r = stage.getBoundingClientRect(), left = e.clientX < r.left + r.width / 2;
     go(left !== rtl ? -1 : 1);
   });
-  root.addEventListener("keydown", function (e) {
+  function onKey(e) {
     var k = e.key, inField = e.target === q;
-    if (k === "Escape") { if (!found.hidden || q.value) closeSearch(); else if (zoom > 1) setZoom(1); e.preventDefault(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (k === "Escape") { if (!found.hidden || q.value || root.classList.contains("pw-v--find")) closeSearch(); else if (zoom > 1) setZoom(1); e.preventDefault(); return; }
     if (inField) return;
     if (k === "ArrowRight") go(rtl ? -1 : 1);
     else if (k === "ArrowLeft") go(rtl ? 1 : -1);
@@ -286,7 +309,9 @@ export function mountViewer(root, book, opts) {
     else if (k === "-" || k === "_") zoomStep(-1);
     else return;
     e.preventDefault();
-  });
+  }
+  root.addEventListener("keydown", onKey);
+  if (opts.page && doc.addEventListener) doc.addEventListener("keydown", function (e) { if (e.target === doc.body || e.target === doc.documentElement) onKey(e); });
   phone.addEventListener("change", function (m) { setMode(m.matches ? "single" : "spread"); });
   var queued = false;
   if (win.addEventListener) win.addEventListener("resize", function () { if (queued) return; queued = true; (win.requestAnimationFrame || setTimeout)(function () { queued = false; endTurn(); draw(); }); });
