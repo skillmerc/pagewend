@@ -11,7 +11,7 @@ export const STRINGS = {
   "lic.notOnSale.body": "Free features still work. Nothing was sent.",
   "lic.wrongKey.title": "Not activated: that license key was not found.",
   "lic.wrongKey.body": "Check it against your purchase email and paste it again. Free features still work.",
-  "lic.seats.title": "Not activated: this key is already active on {n} browsers, the most it allows.",
+  "lic.seats.title": "Not activated: this key is already active on as many browsers as it allows.",
   "lic.seats.body": `Press Free this browser in ${N} on one of them, then press Activate here. Or write to ${SUPPORT_EMAIL} and we will free one.`,
   "lic.ended.title": "Not activated: this license key was cancelled or has expired.",
   "lic.ended.body": `Free features still work. If this looks wrong, write to ${SUPPORT_EMAIL}.`,
